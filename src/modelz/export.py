@@ -61,7 +61,8 @@ def export_scene(sc, path):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     ts = build_scene(sc)
     if ext in (".glb", ".gltf"):
-        data = ts.export(file_type=ext[1:], include_normals=True)
+        extra = {"embed_buffers": True} if ext == ".gltf" else {}
+        data = ts.export(file_type=ext[1:], include_normals=True, **extra)
     elif ext in (".stl", ".ply", ".off", ".3mf"):
         data = ts.to_mesh().export(file_type=ext[1:]) if hasattr(ts, "to_mesh") else ts.dump(concatenate=True).export(file_type=ext[1:])
     elif ext == ".obj":

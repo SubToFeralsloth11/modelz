@@ -41,9 +41,12 @@ Never hand-place vertices; build from named primitives, profiles, booleans and p
     p.to(x=.., y=.., z=.., anchor=..)   put an anchor at absolute coords (omitted axes unchanged)
     p.ground()                          bottom on y=0
     p.on(other, side='top', at='center', inset=0, gap=0)   sit on a face of other (most useful!)
-    p.snap('left', to=other, at='right', offset=(0, 0, 0))  glue anchor to anchor (or to a point)
+    p.snap('left', to=other, at='right', offset=(0, 0, 0), axes='xyz')  glue anchor to anchor (or to a point);
+                                        axes='z' moves only along z (keeps height and x)
     p.rotate(y=45, about='center'|'bottom'|(x, y, z));  p.scale(2) / p.scale((1, 2, 1));  p.resize(y=0.9)
-    p.anchor('top_front_left') -> world point;  p.size, p.center, p.min, p.max -> numpy (x, y, z)
+    p.anchor('top_front_left') -> world point on the WORLD box;  p.size, p.center, p.min, p.max -> numpy (x, y, z)
+    p.point('right_front', offset=(-0.07, 0, 0)) -> point on the part's OWN box, follows its rotations
+                                        (offset in the part's own axes): knob.snap('center', to=door.point('right_front'))
 
 ## Modeling recipes
 - Holes/windows/doors: make a box tool where the hole goes, then cut(wall, tool).
@@ -52,7 +55,8 @@ Never hand-place vertices; build from named primitives, profiles, booleans and p
 - Turned objects (vase, bottle, lamp, wheel, column): revolve('vase', [(r, y), ...]) with spline() profile.
 - Pipes, rails, cables, handles, frames: sweep('rail', circle2d(0.01), spline(points)).
 - Organic (creatures, rocks, blobs, characters): sdf('blob', lambda x, y, z: smin(sd_sphere(...), ...), bounds)
-  or build blocky then smooth(part, levels). loft() for hulls/bodies from cross-sections.
+  or build blocky then smooth(part, levels, sharp=180) (smooth interpolates the corners, so the shape
+  bulges outward between them; check the new size in the report). loft() for hulls/bodies from cross-sections.
 - Terrain: heightmap('land', lambda x, z: 0.3*np.sin(x)*np.cos(z), size=(20, 20)).
 - Rounded edges: bevel= on box/cylinder (cheap) or round_edges(part, r) (any solid, slower).
 - Repetition: array(part, n, step), radial(part, n), mirror(part, 'x').
@@ -92,8 +96,8 @@ SECTIONS = [
     ("Intent, images, export", ["expect", "view", "reference", "export"]),
 ]
 
-PART_METHODS = ["move", "to", "ground", "on", "snap", "rotate", "scale", "resize", "anchor", "material", "copy",
-                "rename", "delete"]
+PART_METHODS = ["move", "to", "ground", "on", "snap", "rotate", "scale", "resize", "anchor", "point", "material",
+                "copy", "rename", "delete"]
 
 
 def _sig(fn, name=None):

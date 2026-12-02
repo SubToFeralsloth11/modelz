@@ -68,7 +68,7 @@ void main(){
   if (back) c = mix(c, vec3(0.95, 0.05, 0.05), 0.75);
   if (wire > 0) {
     vec3 b = v_bary;
-    if (wire == 1) b += vec3(float(v_hide & 1), float((v_hide >> 1) & 1), float((v_hide >> 2) & 1));
+    if (wire == 1) b += 1e4 * vec3(float(v_hide & 1), float((v_hide >> 1) & 1), float((v_hide >> 2) & 1));
     vec3 bw = fwidth(v_bary);
     vec3 a = smoothstep(bw * 0.2, bw * 1.3, b);
     float e = min(min(a.x, a.y), a.z);

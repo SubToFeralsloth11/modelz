@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+*.modelz/
+examples/*.obj
+examples/*.mtl
+.pytest_cache/

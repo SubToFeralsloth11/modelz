@@ -1,0 +1,25 @@
+[project]
+name = "modelz"
+version = "0.1.0"
+description = "3D modeling built for AI agents: one script in, exact numbers + labeled renders + glTF out"
+authors = [
+    { name = "John Grimes", email = "tgrim43@eq.edu.au" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fast-simplification>=0.2.0",
+    "manifold3d>=3.5.5",
+    "moderngl>=5.13.0",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "scikit-image>=0.26.0",
+    "scipy>=1.18.1",
+    "trimesh>=5.2.2",
+]
+
+[project.scripts]
+modelz = "modelz.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.24,<0.13.0"]
+build-backend = "uv_build"

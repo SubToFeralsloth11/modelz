@@ -19,7 +19,14 @@ def _box_uv(P, N, scale):
     return uv * scale
 
 
-def part_trimesh(p, mat) -> trimesh.Trimesh:
+def srgb_to_linear(c):
+    """Material colors are authored as sRGB (hex/display values); glTF color factors are linear."""
+    c = np.asarray(c, float)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).tolist()
+
+
+def part_trimesh(p, mat, linear=False) -> trimesh.Trimesh:
+    """linear=True converts color factors to linear light (required by glTF; OBJ/MTL keep sRGB)."""
     V, F = p.mesh
     P = V[F].reshape(-1, 3)
     N = crease_normals(V, F).reshape(-1, 3)
@@ -29,11 +36,15 @@ def part_trimesh(p, mat) -> trimesh.Trimesh:
     inv = inv.ravel()
     first = np.full(len(uniq), -1)
     first[inv[::-1]] = np.arange(len(inv))[::-1]
+    color, emissive = mat.color, mat.emissive
+    if linear:
+        color = srgb_to_linear(color)
+        emissive = srgb_to_linear(emissive) if emissive else None
     pm = trimesh.visual.material.PBRMaterial(
         name=mat.name,
-        baseColorFactor=[*mat.color, mat.opacity],
+        baseColorFactor=[*color, mat.opacity],
         metallicFactor=mat.metal, roughnessFactor=mat.rough,
-        emissiveFactor=list(mat.emissive) if mat.emissive else None,
+        emissiveFactor=list(emissive) if emissive else None,
         alphaMode="BLEND" if mat.opacity < 1 else None,
         baseColorTexture=Image.open(mat.texture) if mat.texture and os.path.exists(mat.texture) else None,
         doubleSided=not p.solid,
@@ -43,14 +54,14 @@ def part_trimesh(p, mat) -> trimesh.Trimesh:
                            process=False)
 
 
-def build_scene(sc) -> trimesh.Scene:
+def build_scene(sc, linear=False) -> trimesh.Scene:
     ts = trimesh.Scene(base_frame="world")
     for g in sc.groups.values():
         ts.graph.update(frame_from="world", frame_to=g.name, matrix=np.eye(4))
     for p in sc.parts.values():
         if p.empty:
             continue
-        tm = part_trimesh(p, sc.materials[p.mat])
+        tm = part_trimesh(p, sc.materials[p.mat], linear)
         ts.add_geometry(tm, node_name=p.name, geom_name=p.name,
                         parent_node_name=p.group if p.group in sc.groups else "world")
     return ts
@@ -59,7 +70,7 @@ def build_scene(sc) -> trimesh.Scene:
 def export_scene(sc, path):
     ext = os.path.splitext(path)[1].lower()
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    ts = build_scene(sc)
+    ts = build_scene(sc, linear=ext in (".glb", ".gltf"))
     if ext in (".glb", ".gltf"):
         extra = {"embed_buffers": True} if ext == ".gltf" else {}
         data = ts.export(file_type=ext[1:], include_normals=True, **extra)

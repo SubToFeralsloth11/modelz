@@ -199,6 +199,21 @@ def test_build_writes_report_images_and_named_glb(tmp_path):
     assert sc.graph.transforms.parents["seat"] == "chair"
 
 
+def test_glb_color_factors_are_linear(tmp_path):
+    """Hex colors are sRGB; glTF baseColorFactor must be linear or viewers show them washed out."""
+    import struct
+    from modelz.export import export_scene
+    from modelz.core import scene
+    mz.material('wood', color='#6b4226', emissive='#808080')
+    mz.box('a', (1, 1, 1), mat='wood')
+    out = export_scene(scene(), str(tmp_path / "m.glb"))
+    blob = open(out, "rb").read()
+    gltf = json.loads(blob[20:20 + struct.unpack("<I", blob[12:16])[0]])
+    m = next(m for m in gltf["materials"] if m["name"] == "wood")
+    assert m["pbrMetallicRoughness"]["baseColorFactor"][:3] == pytest.approx([0.147, 0.054, 0.019], abs=0.004)
+    assert m["emissiveFactor"] == pytest.approx([0.216] * 3, abs=0.004)
+
+
 def test_build_reports_script_error_line(tmp_path):
     path = _script(tmp_path, """
         box('a', (1, 1, 1))

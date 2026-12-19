@@ -200,7 +200,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fast-simplification", specifier = ">=0.2.0" },
-    { name = "manifold3d", specifier = ">=3.5.5" },
+    { name = "manifold3d", specifier = ">=3.5.5,<4" },
     { name = "moderngl", specifier = ">=5.13.0" },
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "pillow", specifier = ">=13.0.0" },

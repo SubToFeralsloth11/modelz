@@ -42,6 +42,20 @@ uv tool install --editable ~/Code/modelz      # puts `modelz` on PATH
 
 Requires Python 3.12 or newer. The geometry engine is `manifold3d` (watertight booleans). Rendering uses `moderngl`, a headless OpenGL renderer. `trimesh` handles export, and `scikit-image` provides marching cubes for SDFs and outlines for text.
 
+## Modelz.app (macOS)
+
+```bash
+app/build.sh --install     # builds dist/Modelz.app and copies it to /Applications
+```
+
+The app has its own Python 3.12 and modelz, pinned to `uv.lock`, so it needs nothing else installed. Its window shows:
+
+- how many coding agents are running (omp, Claude Code, Codex, Gemini CLI, opencode, Cursor Agent, Aider, Goose, Amp), and what each one is working on: the session title or first prompt, plus the project folder;
+- what each agent is doing with modelz: which script it is building now, and the last result (status, parts, triangles, errors) with a thumbnail of the sheet and links to the report, sheet, `model.glb` and script;
+- modelz activity from the last 24 hours by agents that have since exited.
+
+Every `modelz build/view/snap/restore` call, from the CLI or over MCP, writes a small record to `~/.modelz/activity/` (change the folder with `MODELZ_ACTIVITY_DIR`). Records older than 24 hours are deleted. **File → Build Script…** (⌘B) builds a script with the bundled modelz. **Modelz → Install Command Line Tool…** points `~/.local/bin/modelz` at the bundled copy; the old one is kept as `modelz.before-app`.
+
 ## MCP
 
 ```json

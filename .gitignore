@@ -5,3 +5,4 @@ __pycache__/
 examples/*.obj
 examples/*.mtl
 .pytest_cache/
+dist/

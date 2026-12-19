@@ -140,7 +140,9 @@ def build(path: str, render=True, export=True, extra_views=()):
     with open(rp, "w") as f:
         f.write(report)
     return dict(ok=err is None, report=report, report_path=rp, images=images, out=out, exported=exported,
-                warnings=len(an["warnings"]), failed=sum(1 for e in an["expects"] if not e[1]))
+                warnings=len(an["warnings"]), failed=sum(1 for e in an["expects"] if not e[1]),
+                status=report.split("STATUS: ", 1)[1].split("\n", 1)[0], parts=len(an["rows"]), tris=int(an["tris"]),
+                error=err)
 
 
 def format_report(path, sc, an, printed, err, changes, images, exported, times) -> str:

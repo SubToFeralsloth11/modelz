@@ -2,14 +2,17 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import textwrap
+
+os.environ["MODELZ_ACTIVITY_DIR"] = tempfile.mkdtemp(prefix="modelz-activity-")  # keep tests out of ~/.modelz
 
 import numpy as np
 import pytest
 import trimesh
 
 import modelz as mz
-from modelz import runner
+from modelz import activity, cli, runner
 from modelz.check import analyze
 
 
@@ -264,3 +267,34 @@ def test_mcp_server_build_returns_report_and_images(tmp_path):
     content = replies[3]["result"]["content"]
     assert "STATUS: OK" in content[0]["text"]
     assert [c["type"] for c in content[1:]] == ["image", "image"]
+
+
+# ---------------------------------------------------------------- activity log (read by Modelz.app)
+
+
+@pytest.mark.parametrize("args,kind", [
+    ("omp", "omp"), ("/opt/homebrew/bin/claude --resume", "claude"),
+    ("node /usr/local/lib/node_modules/@anthropic-ai/claude-code/cli.js", "claude"),
+    ("node /usr/local/bin/codex exec", "codex"), ("/usr/bin/python3 /usr/local/bin/aider", "aider"),
+    ("/bin/zsh -l", None), ("node server.js", None), ("vim claude.txt", None),
+])
+def test_agent_kind_from_command_line(args, kind):
+    assert activity.agent_kind(args) == kind
+
+
+def test_cli_build_records_finished_activity(tmp_path, monkeypatch):
+    monkeypatch.setattr(activity, "ACTIVITY_DIR", str(tmp_path / "act"))
+    path = _script(tmp_path, "box('a', (1, 1, 1)).ground()\nbox('b', (1, 1, 1)).to(y=3)\n")
+    assert cli.main(["build", path, "--no-render", "--no-export"]) == 0
+    [rec] = [json.load(open(tmp_path / "act" / f)) for f in os.listdir(tmp_path / "act")]
+    assert rec["state"] == "finished" and rec["cmd"] == "build" and rec["script"] == os.path.realpath(path)
+    assert rec["ok"] is True and rec["parts"] == 2 and rec["warnings"] >= 1 and "WARNING" in rec["status"]
+    assert rec["finished"] >= rec["started"]
+
+
+def test_cli_build_script_error_records_not_ok(tmp_path, monkeypatch):
+    monkeypatch.setattr(activity, "ACTIVITY_DIR", str(tmp_path / "act"))
+    path = _script(tmp_path, "box('a', (1, 1, 1))\nundefined_name\n")
+    assert cli.main(["build", path, "--no-render", "--no-export"]) == 1
+    [rec] = [json.load(open(tmp_path / "act" / f)) for f in os.listdir(tmp_path / "act")]
+    assert rec["ok"] is False and "line 3" in rec["error"]

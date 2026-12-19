@@ -47,6 +47,7 @@ def _img(path):
 
 def call(name, args):
     from . import runner
+    from .activity import record_build, track
     from .api import reference
     if name == "modelz_api":
         return [{"type": "text", "text": reference()}], False
@@ -58,7 +59,9 @@ def call(name, args):
                 f.write(args["code"])
         if not os.path.exists(path):
             return [{"type": "text", "text": f"No such script: {path}. Pass `code` to create it."}], True
-        res = runner.build(path)
+        with track("build", path) as rec:
+            res = runner.build(path)
+            record_build(rec, res)
         content = [{"type": "text", "text": res["report"]}]
         want = args.get("images", "all")
         for p in res["images"]:
@@ -68,8 +71,10 @@ def call(name, args):
         return content, not res["ok"]
     if name == "modelz_view":
         views = args.get("views") or ["iso", "front", "right", "top"]
-        imgs, err = runner.render_focus(path, parts=args.get("parts") or None, mode=args.get("mode", "shaded"),
-                                        views=views, size=int(args.get("size", 512)))
+        with track("view", path) as rec:
+            imgs, err = runner.render_focus(path, parts=args.get("parts") or None, mode=args.get("mode", "shaded"),
+                                            views=views, size=int(args.get("size", 512)))
+            rec.update(ok=err is None, error=err, images=imgs)
         content = [{"type": "text", "text": ("script error: " + err + "\n" if err else "") + "\n".join(imgs)}]
         content += [_img(p) for p in imgs]
         return content, False

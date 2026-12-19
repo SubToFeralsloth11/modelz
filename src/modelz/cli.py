@@ -64,29 +64,35 @@ def main(argv=None):
         print(f"created {os.path.abspath(a.file)}\nnext: modelz build {a.file}")
         return 0
     from . import runner
+    from .activity import record_build, track
     if not os.path.exists(a.file):
         print(f"No such file: {os.path.abspath(a.file)}. Create one with: modelz new {a.file}")
         return 1
-    if a.cmd == "build":
-        res = runner.build(a.file, render=not a.no_render, export=not a.no_export)
-        print(res["report"], end="")
-        return 0 if res["ok"] else 1
-    if a.cmd == "view":
-        parts = [p for p in a.parts.split(",") if p] or None
-        imgs, err = runner.render_focus(a.file, parts, a.mode, tuple(a.views.split(",")), a.size, a.name)
-        if err:
-            print("script error:", err)
-        print("\n".join(imgs))
-        return 0
-    if a.cmd == "snap":
-        print(runner.snapshot(a.file, a.label))
-        return 0
     if a.cmd == "history":
         print("\n".join(runner.history(a.file)) or "no snapshots yet")
         return 0
-    if a.cmd == "restore":
-        print("restored", runner.restore(a.file, a.n))
-        return 0
+    with track(a.cmd, a.file) as rec:
+        if a.cmd == "build":
+            res = runner.build(a.file, render=not a.no_render, export=not a.no_export)
+            record_build(rec, res)
+            print(res["report"], end="")
+            return 0 if res["ok"] else 1
+        if a.cmd == "view":
+            parts = [p for p in a.parts.split(",") if p] or None
+            imgs, err = runner.render_focus(a.file, parts, a.mode, tuple(a.views.split(",")), a.size, a.name)
+            rec.update(ok=err is None, error=err, images=imgs)
+            if err:
+                print("script error:", err)
+            print("\n".join(imgs))
+            return 0
+        if a.cmd == "snap":
+            print(runner.snapshot(a.file, a.label))
+            rec["ok"] = True
+            return 0
+        if a.cmd == "restore":
+            print("restored", runner.restore(a.file, a.n))
+            rec["ok"] = True
+            return 0
     return 1
 
 
